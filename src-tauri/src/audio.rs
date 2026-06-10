@@ -119,6 +119,9 @@ fn parse_ffmpeg_audio_probe(text: &str) -> AudioProbe {
             let lower = line.to_ascii_lowercase();
             lower.contains("video:") && lower.contains("attached pic")
         }),
+        codec: audio_line.and_then(|line| {
+            line.split("Audio: ").nth(1)?.split(",").next().map(|s| s.trim().to_string())
+        }),
     }
 }
 

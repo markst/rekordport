@@ -273,6 +273,7 @@ struct AudioProbe {
     bitrate_kbps: Option<u32>,
     duration_seconds: Option<f64>,
     has_attached_pic: bool,
+    codec: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

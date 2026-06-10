@@ -82,6 +82,7 @@ fn table_columns_map(
 
     let mut columns: HashMap<String, Vec<(usize, String)>> = HashMap::new();
     for record in sqlcipher_csv_records(db_path, key, &sql)? {
+
         let table_name = record.get(0).unwrap_or_default().to_string();
         let cid = record
             .get(1)
@@ -128,7 +129,7 @@ fn is_hi_res_pcm_row(row: &ScanRow, min_bit_depth: u32) -> bool {
 
 fn lossless_scan_bitrate(row: &ScanRow) -> Option<u32> {
     positive_u32(row.bitrate).or_else(|| {
-        if !matches!(row.file_type, 5 | 6) || row.full_path.trim().is_empty() {
+        if !matches!(row.file_type, 4 | 5 | 6) || row.full_path.trim().is_empty() {
             return None;
         }
 
@@ -311,7 +312,7 @@ fn build_scan_query(min_bit_depth: u32, include_sampler: bool) -> String {
     };
 
     format!(
-        ".headers on\n.mode csv\nSELECT\n  COALESCE(c.ID, '') AS id,\n  COALESCE(c.Title, '') AS title,\n  COALESCE(a.Name, c.SrcArtistName, '') AS artist,\n  c.FileType AS file_type,\n  c.BitDepth AS bit_depth,\n  c.SampleRate AS sample_rate,\n  c.BitRate AS bitrate,\n  COALESCE(c.FolderPath, '') AS full_path,\n  COALESCE(c.FileNameL, '') AS file_name_l,\n  COALESCE(c.FileNameS, '') AS file_name_s\nFROM djmdContent c\nLEFT JOIN djmdArtist a ON a.ID = c.ArtistID\nWHERE\n  (\n    c.FileType = 5\n    OR c.FileType = 6\n    OR c.FileType = 11\n    OR (\n      c.FileType = 12\n      AND (\n        COALESCE(c.BitDepth, 0) > {min_bit_depth}\n        OR COALESCE(c.SampleRate, 0) > {HI_RES_SAMPLE_RATE_THRESHOLD}\n      )\n    )\n  ){sampler_filter}\nORDER BY\n  artist COLLATE NOCASE,\n  title COLLATE NOCASE,\n  full_path COLLATE NOCASE;"
+        ".headers on\n.mode csv\nSELECT\n  COALESCE(c.ID, '') AS id,\n  COALESCE(c.Title, '') AS title,\n  COALESCE(a.Name, c.SrcArtistName, '') AS artist,\n  c.FileType AS file_type,\n  c.BitDepth AS bit_depth,\n  c.SampleRate AS sample_rate,\n  c.BitRate AS bitrate,\n  COALESCE(c.FolderPath, '') AS full_path,\n  COALESCE(c.FileNameL, '') AS file_name_l,\n  COALESCE(c.FileNameS, '') AS file_name_s\nFROM djmdContent c\nLEFT JOIN djmdArtist a ON a.ID = c.ArtistID\nWHERE\n  (\n    c.FileType = 5\n    OR c.FileType = 6\n    OR c.FileType = 4\n    OR c.FileType = 11\n    OR (\n      c.FileType = 12\n      AND (\n        COALESCE(c.BitDepth, 0) > {min_bit_depth}\n        OR COALESCE(c.SampleRate, 0) > {HI_RES_SAMPLE_RATE_THRESHOLD}\n      )\n    )\n  ){sampler_filter}\nORDER BY\n  artist COLLATE NOCASE,\n  title COLLATE NOCASE,\n  full_path COLLATE NOCASE;"
     )
 }
 
@@ -405,6 +406,9 @@ where
         let mut scan_note = None;
         let mut include_track = matches!(row.file_type, 5 | 6) || hi_res_pcm;
         let Some(full_path) = resolve_existing_rekordbox_audio_path(&row) else {
+            if row.file_type == 4 || row.file_type == 6 {
+                stats.unreadable_m4a += 1;
+            }
             let current = index + 1;
             if current == total || current == 1 || current % progress_step == 0 {
                 on_progress(ScanProgressPayload {
@@ -432,6 +436,31 @@ where
             }
         }
 
+        let mut codec_name = None;
+        match row.file_type {
+            6 => {
+                stats.m4a_candidates += 1;
+                codec_name = Some("alac".to_string());
+                include_track = true;
+            }
+            4 => {
+                stats.m4a_candidates += 1;
+                let is_alac = probe_audio(Path::new(&row.full_path))
+                    .ok()
+                    .and_then(|p| p.codec)
+                    .as_deref()
+                    == Some("alac");
+                if is_alac {
+                    codec_name = Some("alac".to_string());
+                    include_track = true;
+                } else {
+                    stats.non_alac_m4a += 1;
+                    include_track = false;
+                }
+            }
+            _ => {}
+        }
+
         if !include_track {
             let current = index + 1;
             if current == total || current == 1 || current % progress_step == 0 {
@@ -445,12 +474,6 @@ where
             continue;
         }
 
-        let codec_name = if row.file_type == 6 {
-            stats.m4a_candidates += 1;
-            Some("alac".to_string())
-        } else {
-            None
-        };
         let bitrate = lossless_scan_bitrate(&row);
 
         tracks.push(Track {
