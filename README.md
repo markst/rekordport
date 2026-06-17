@@ -61,7 +61,7 @@ Run the desktop app in development mode:
 npm run tauri dev
 ```
 
-Local development requires Node.js and the Rust toolchain. Scanning and conversion also require `sqlcipher` and `ffmpeg`, provided by one of these runtime setups:
+Local development requires Node.js and the Rust toolchain (install using rustup). Scanning and conversion also require `sqlcipher` and `ffmpeg`, provided by one of these runtime setups:
 
 - Platform sidecars placed in `src-tauri/bin`
 - Or `sqlcipher` and `ffmpeg` available in your system `PATH`
