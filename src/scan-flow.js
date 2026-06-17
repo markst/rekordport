@@ -18,6 +18,7 @@ export async function invalidateScanState({ clearPreflight = false } = {}) {
   state.scanSummary = null;
   state.selectedIds = new Set();
   state.conversionCompleted = false;
+  state.duplicateGroups = [];
   clearConversionMessage();
   if (clearPreflight) {
     state.preflight = null;
