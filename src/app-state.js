@@ -61,6 +61,15 @@ export const state = {
   /** Set of track IDs marked for removal (checked). */
   duplicateSelectedIds: new Set(),
 
+  // ── Relocate tab ─────────────────────────────────────────
+  relocateSourcePath: "",
+  relocateScanLoading: false,
+  /** @type {Array<{id:string,title:string,artist:string,album:string,file_type:string,expected_path:string,candidates:string[]}>} */
+  missingTracks: [],
+  relocateTotalScanned: 0,
+  /** Set of track IDs selected for restoration (only those with a match). */
+  relocateSelectedIds: new Set(),
+
   // ── Update ───────────────────────────────────────────────────
   update: {
     status: "checking",
@@ -119,8 +128,26 @@ export const els = {
   // ── Tab bar ─────────────────────────────────────────────────
   tabConvertBtn: document.querySelector(".main-tab[data-tab='convert']"),
   tabDuplicatesBtn: document.querySelector(".main-tab[data-tab='duplicates']"),
+  tabRelocateBtn: document.querySelector(".main-tab[data-tab='relocate']"),
   tabConvertContent: $("tab-convert"),
   tabDuplicatesContent: $("tab-duplicates"),
+  tabRelocateContent: $("tab-relocate"),
+
+  // ── Relocate tab ─────────────────────────────────────────────
+  relocateSourcePathEl: $("relocate-source-path"),
+  pickRelocateSource: $("pick-relocate-source"),
+  pickRelocateTrash: $("pick-relocate-trash"),
+  scanMissing: $("scan-missing"),
+  relocateSelectAll: $("relocate-select-all"),
+  relocateResultsMeta: $("relocate-results-meta"),
+  relocateBody: $("relocate-results-body"),
+  relocateRestoreSummary: $("relocate-restore-summary"),
+  restoreTracksBtn: $("restore-tracks"),
+  relocateConfirmRow: $("relocate-confirm-row"),
+  relocateConfirmMessage: $("relocate-confirm-message"),
+  relocateConfirmCancel: $("relocate-confirm-cancel"),
+  relocateConfirmProceed: $("relocate-confirm-proceed"),
+  relocateFooterError: $("relocate-footer-error"),
 
   // ── Convert tab ─────────────────────────────────────────────
   exportProgress: $("export-progress"),
