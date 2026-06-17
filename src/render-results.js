@@ -3,6 +3,7 @@ import { saveSettings } from "./settings.js";
 import { humanBytesLike, escapeHtml, formatNumber, normalizeVersion, numberOrZero } from "./utils.js";
 import { previewButtonLabel, previewButtonState, previewTrack } from "./preview-player.js";
 import { selectedDupeCount, totalDuplicateCount } from "./dedupe-flow.js";
+import { selectedRestoreCount, missingWithMatch } from "./relocation-flow.js";
 
 export function setStatus(text, meta = "", kind = "ready") {
   els.statusPill.textContent = text;
@@ -468,24 +469,143 @@ export function renderDupeControls() {
  * Switches the visible tab in the UI and adjusts shared controls.
  */
 export function renderActiveTab() {
-  const isConvert = state.activeTab === "convert";
+  const tab = state.activeTab;
 
-  if (els.tabConvertContent) els.tabConvertContent.hidden = !isConvert;
-  if (els.tabDuplicatesContent) els.tabDuplicatesContent.hidden = isConvert;
+  if (els.tabConvertContent) els.tabConvertContent.hidden = tab !== "convert";
+  if (els.tabDuplicatesContent) els.tabDuplicatesContent.hidden = tab !== "duplicates";
+  if (els.tabRelocateContent) els.tabRelocateContent.hidden = tab !== "relocate";
 
-  if (els.tabConvertBtn) {
-    els.tabConvertBtn.classList.toggle("active", isConvert);
-    els.tabConvertBtn.setAttribute("aria-selected", String(isConvert));
+  for (const btn of [els.tabConvertBtn, els.tabDuplicatesBtn, els.tabRelocateBtn]) {
+    if (!btn) continue;
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
   }
-  if (els.tabDuplicatesBtn) {
-    els.tabDuplicatesBtn.classList.toggle("active", !isConvert);
-    els.tabDuplicatesBtn.setAttribute("aria-selected", String(!isConvert));
-  }
 
-  // Scan Library button is only for the Convert workflow
+  // Scan Library button is only relevant in the Convert workflow
   if (els.scan) {
-    els.scan.hidden = !isConvert;
+    els.scan.hidden = tab !== "convert";
   }
+}
+
+// ── Relocate tab rendering ───────────────────────────────────────────────────
+
+export function setRelocateError(message) {
+  if (!els.relocateFooterError) return;
+  if (!message) {
+    els.relocateFooterError.hidden = true;
+    els.relocateFooterError.textContent = "";
+    return;
+  }
+  els.relocateFooterError.hidden = false;
+  els.relocateFooterError.textContent = message;
+}
+
+/**
+ * Renders the missing tracks table in the Relocate tab.
+ */
+export function renderMissingTracks() {
+  if (!els.relocateBody) return;
+
+  if (!state.missingTracks.length) {
+    const msg = state.relocateScanLoading
+      ? "Scanning library for missing files…"
+      : state.relocateTotalScanned > 0
+        ? `All ${formatNumber(state.relocateTotalScanned)} scanned tracks have valid file paths.`
+        : `Choose a source folder above and click "Scan for Missing".`;
+    els.relocateBody.innerHTML = `<tr class="empty-row"><td colspan="6">${escapeHtml(msg)}</td></tr>`;
+    renderRelocationMeta();
+    renderRestoreControls();
+    return;
+  }
+
+  const rows = state.missingTracks.map((track) => {
+    const hasMatch = track.candidates.length > 0;
+    const isSelected = state.relocateSelectedIds.has(track.id);
+    const matchCell = hasMatch
+      ? `<span class="relocate-match-found" title="${escapeHtml(track.candidates[0])}">${escapeHtml(shortPath(track.candidates[0]))}</span>`
+      : `<span class="relocate-no-match">Not found</span>`;
+
+    return `
+      <tr data-relocate-id="${escapeHtml(track.id)}"
+          class="relocate-track-row${hasMatch ? (isSelected ? " relocate-selected" : " relocate-match") : " relocate-no-match-row"}">
+        <td class="check-cell">
+          <input class="relocate-row-select" type="checkbox"
+            data-relocate-id="${escapeHtml(track.id)}"
+            ${isSelected ? "checked" : ""}
+            ${hasMatch ? "" : "disabled"} />
+        </td>
+        <td>${escapeHtml(track.title || "—")}</td>
+        <td>${escapeHtml(track.artist || "—")}</td>
+        <td><span class="type-badge">${escapeHtml(track.file_type || "—")}</span></td>
+        <td class="path-cell" title="${escapeHtml(track.expected_path)}">
+          ${escapeHtml(shortPath(track.expected_path))}
+        </td>
+        <td class="relocate-match-cell">${matchCell}</td>
+      </tr>
+    `;
+  });
+
+  els.relocateBody.innerHTML = rows.join("");
+  renderRelocationMeta();
+  renderRestoreControls();
+}
+
+export function renderRelocationMeta() {
+  if (!els.relocateResultsMeta) return;
+  const total = state.missingTracks.length;
+  if (!total) {
+    els.relocateResultsMeta.textContent = state.relocateTotalScanned
+      ? `${formatNumber(state.relocateTotalScanned)} tracks checked`
+      : "";
+    return;
+  }
+  const withMatch = missingWithMatch().length;
+  els.relocateResultsMeta.textContent =
+    `${formatNumber(total)} missing` +
+    (withMatch > 0 ? ` · ${formatNumber(withMatch)} match${withMatch !== 1 ? "es" : ""} found` : "");
+}
+
+export function renderRestoreControls() {
+  if (!els.restoreTracksBtn) return;
+
+  const count = selectedRestoreCount();
+  const isLoading = state.relocateScanLoading;
+  const confirmOpen = els.relocateConfirmRow ? !els.relocateConfirmRow.hidden : false;
+
+  els.restoreTracksBtn.disabled = count === 0 || isLoading || confirmOpen;
+  els.restoreTracksBtn.textContent =
+    count > 0 ? `Restore ${formatNumber(count)} Selected` : "Restore Selected";
+
+  if (els.relocateRestoreSummary) {
+    els.relocateRestoreSummary.textContent =
+      count > 0 ? `${formatNumber(count)} track${count !== 1 ? "s" : ""} selected for restore` : "";
+  }
+
+  const withMatch = missingWithMatch().length;
+  if (els.relocateSelectAll) {
+    els.relocateSelectAll.disabled = withMatch === 0 || isLoading || confirmOpen;
+    els.relocateSelectAll.indeterminate =
+      count > 0 && count < withMatch;
+    els.relocateSelectAll.checked = withMatch > 0 && count === withMatch;
+  }
+}
+
+export function renderRelocateControls() {
+  if (!els.scanMissing) return;
+  const dbReady = Boolean(els.dbPath?.value?.trim());
+  const busy = state.relocateScanLoading;
+  els.scanMissing.disabled = !dbReady || busy;
+  els.scanMissing.textContent = busy ? "Scanning…" : "Scan for Missing";
+  if (els.pickRelocateSource) els.pickRelocateSource.disabled = busy;
+  if (els.pickRelocateTrash) els.pickRelocateTrash.disabled = busy;
+}
+
+/** Truncates a long path to just the last two path components for display. */
+function shortPath(fullPath) {
+  if (!fullPath) return "—";
+  const parts = fullPath.replace(/\\/g, "/").split("/").filter(Boolean);
+  return parts.length <= 2 ? fullPath : `…/${parts.slice(-2).join("/")}`;
 }
 
 // ── Convert tab rendering ────────────────────────────────────────────────────

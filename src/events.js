@@ -6,8 +6,9 @@ import { numberOrZero } from "./utils.js";
 import { convertSelected } from "./convert-flow.js";
 import { invalidateScanState, pickDatabase, refreshPreflight, scan } from "./scan-flow.js";
 import { attemptPreviewPlayback, loadPreviewTrack, previewErrorMessage, previewTrack, renderPlayer, togglePreviewPlay } from "./preview-player.js";
-import { applyPreflightState, closeProfileCard, renderActiveTab, renderChips, renderDupeControls, renderDupeGroups, renderDupeRemoveSummary, renderDupeResultsMeta, renderProfileCard, renderResults, renderScanProgress, renderSummary, selectableTracks, setConvertProgress, setDupeError, setError, setScanProgress, setStatus, toggleProfileCard } from "./render-results.js";
+import { applyPreflightState, closeProfileCard, renderActiveTab, renderChips, renderDupeControls, renderDupeGroups, renderDupeRemoveSummary, renderDupeResultsMeta, renderMissingTracks, renderProfileCard, renderRelocateControls, renderRestoreControls, renderResults, renderScanProgress, renderSummary, selectableTracks, setConvertProgress, setDupeError, setError, setRelocateError, setScanProgress, setStatus, toggleProfileCard } from "./render-results.js";
 import { findDuplicates, removeDuplicates, scanForDuplicates } from "./dedupe-flow.js";
+import { findMatchesInFolder, restoreTracks, scanMissingTracks } from "./relocation-flow.js";
 
 async function wireEvents() {
   await listenEvent("scan-progress", (event) => {
@@ -51,6 +52,7 @@ async function wireEvents() {
     await invalidateScanState({ clearPreflight: true });
     saveSettings();
     renderDupeControls();
+    renderRelocateControls();
     refreshPreflight().catch((error) => setError(String(error)));
   });
   els.includeSampler.addEventListener("change", async () => {
@@ -75,6 +77,9 @@ async function wireEvents() {
     renderActiveTab();
     if (targetTab === "duplicates") {
       renderDupeControls();
+    }
+    if (targetTab === "relocate") {
+      renderRelocateControls();
     }
   });
 
@@ -214,11 +219,9 @@ async function wireEvents() {
   });
 
   els.dupeSelectAll?.addEventListener("click", () => {
-    for (const group of state.duplicateGroups) {
-      for (const id of group.trackIds) {
-        state.duplicateSelectedIds.add(id);
-      }
-    }
+    // Re-apply quality-based auto-selection: keeps the highest-quality
+    // track in each group and marks the rest for removal.
+    findDuplicates();
     renderDupeGroups();
   });
 
@@ -342,6 +345,167 @@ async function wireEvents() {
     // Always use the frozen snapshot — never re-read from state here.
     if (pendingRemoveIds.length === 0) { hideDupeConfirm(); return; }
     proceedRemove([...pendingRemoveIds]);
+  });
+
+  // ── Relocate tab ────────────────────────────────────────────────────────────
+
+  async function applySourceFolder(folderPath) {
+    if (!folderPath || !els.relocateSourcePathEl) return;
+    els.relocateSourcePathEl.value = folderPath;
+    state.relocateSourcePath = folderPath;
+
+    // If we already have missing tracks, immediately search for matches
+    // by filename — no need for a full library rescan.
+    if (state.missingTracks.length > 0) {
+      setRelocateError("");
+      state.relocateScanLoading = true;
+      renderRelocateControls();
+      renderMissingTracks();
+      try {
+        await findMatchesInFolder(folderPath);
+      } catch (error) {
+        setRelocateError(`Match search failed: ${String(error)}`);
+      } finally {
+        state.relocateScanLoading = false;
+        renderRelocateControls();
+        renderMissingTracks();
+      }
+    }
+  }
+
+  els.pickRelocateSource?.addEventListener("click", async () => {
+    const folder = await invokeCommand("pick_source_folder");
+    if (folder) await applySourceFolder(folder);
+  });
+
+  els.pickRelocateTrash?.addEventListener("click", async () => {
+    const homeDir = await invokeCommand("home_dir");
+    if (homeDir) await applySourceFolder(`${homeDir}/.Trash`);
+  });
+
+  els.scanMissing?.addEventListener("click", async () => {
+    if (state.relocateScanLoading) return;
+    setRelocateError("");
+    state.relocateScanLoading = true;
+    renderRelocateControls();
+    renderMissingTracks();
+
+    try {
+      await scanMissingTracks();
+    } catch (error) {
+      state.relocateScanLoading = false;
+      renderRelocateControls();
+      renderMissingTracks();
+      setRelocateError(`Scan failed: ${String(error)}`);
+      return;
+    }
+
+    state.relocateScanLoading = false;
+    renderRelocateControls();
+    renderMissingTracks();
+  });
+
+  // Select-all checkbox in relocate table header
+  els.relocateSelectAll?.addEventListener("change", () => {
+    const withMatch = state.missingTracks.filter((t) => t.candidates.length > 0);
+    if (els.relocateSelectAll.checked) {
+      state.relocateSelectedIds = new Set(withMatch.map((t) => t.id));
+    } else {
+      state.relocateSelectedIds = new Set();
+    }
+    renderMissingTracks();
+  });
+
+  // Individual row checkboxes in the relocate table
+  els.relocateBody?.addEventListener("change", (event) => {
+    const target = event.target;
+    if (
+      !(target instanceof HTMLInputElement) ||
+      target.type !== "checkbox" ||
+      !target.dataset.relocateId
+    ) {
+      return;
+    }
+    const trackId = target.dataset.relocateId;
+    if (target.checked) {
+      state.relocateSelectedIds.add(trackId);
+    } else {
+      state.relocateSelectedIds.delete(trackId);
+    }
+    const row = els.relocateBody.querySelector(`tr[data-relocate-id="${CSS.escape(trackId)}"]`);
+    if (row) {
+      row.classList.toggle("relocate-selected", target.checked);
+      row.classList.toggle("relocate-match", !target.checked && state.missingTracks.find(t => t.id === trackId)?.candidates.length > 0);
+    }
+    renderRestoreControls();
+  });
+
+  // Frozen snapshot of IDs when "Restore Selected" is clicked
+  let pendingRestoreIds = [];
+
+  function showRelocateConfirm(trackIds) {
+    if (!els.relocateConfirmRow || !els.relocateConfirmMessage) return;
+    pendingRestoreIds = [...trackIds];
+    const n = pendingRestoreIds.length;
+    els.relocateConfirmMessage.textContent =
+      `Copy ${n} file${n !== 1 ? "s" : ""} back to their original path${n !== 1 ? "s" : ""}? ` +
+      `This will not delete the source file — the original copy remains in the source folder.`;
+    els.relocateConfirmRow.hidden = false;
+    if (els.restoreTracksBtn) els.restoreTracksBtn.disabled = true;
+    renderRelocateControls();
+  }
+
+  function hideRelocateConfirm() {
+    pendingRestoreIds = [];
+    if (els.relocateConfirmRow) els.relocateConfirmRow.hidden = true;
+    renderRelocateControls();
+  }
+
+  async function proceedRestore(trackIds) {
+    hideRelocateConfirm();
+    setRelocateError("");
+    setStatus("Restoring tracks…", "", "busy");
+    state.relocateScanLoading = true;
+    renderRelocateControls();
+
+    try {
+      const result = await restoreTracks(trackIds);
+      renderMissingTracks();
+      renderRelocateControls();
+      const failNote = result.failed_count > 0
+        ? ` (${result.failed_count} failed)`
+        : "";
+      setStatus(
+        "Ready",
+        `Restored ${result.restored_count} track${result.restored_count !== 1 ? "s" : ""}${failNote}`,
+        "ready",
+      );
+      if (result.warnings?.length) {
+        setRelocateError(result.warnings.join("\n"));
+      }
+    } catch (error) {
+      setStatus("Error", "", "error");
+      setRelocateError(`Failed to restore tracks: ${String(error)}`);
+    } finally {
+      state.relocateScanLoading = false;
+      renderRelocateControls();
+    }
+  }
+
+  els.restoreTracksBtn?.addEventListener("click", () => {
+    const trackIds = [...state.relocateSelectedIds];
+    if (trackIds.length === 0) return;
+    showRelocateConfirm(trackIds);
+  });
+
+  els.relocateConfirmCancel?.addEventListener("click", () => {
+    hideRelocateConfirm();
+    renderRestoreControls();
+  });
+
+  els.relocateConfirmProceed?.addEventListener("click", () => {
+    if (pendingRestoreIds.length === 0) { hideRelocateConfirm(); return; }
+    proceedRestore([...pendingRestoreIds]);
   });
 
   // ── Profile card ────────────────────────────────────────────────────────────
@@ -518,6 +682,8 @@ export function initialize() {
   renderPlayer();
   renderDupeControls();
   renderDupeGroups();
+  renderRelocateControls();
+  renderMissingTracks();
   els.footerCopy.hidden = true;
   wireEvents().catch((error) => {
     setError(`Failed to register the scan progress listener: ${String(error)}`);
@@ -543,4 +709,5 @@ async function bootstrapDefaultPath() {
   renderSummary();
   renderChips();
   renderDupeControls();
+  renderRelocateControls();
 }
