@@ -27,6 +27,7 @@ export function makeOperationId(prefix) {
 }
 
 export const state = {
+  // ── Convert tab ──────────────────────────────────────────────
   tracks: [],
   scanSummary: null,
   selectedIds: new Set(),
@@ -39,12 +40,36 @@ export const state = {
   scanRequestId: 0,
   scanOperationId: null,
   convertOperationId: null,
+
+  // ── Duplicates tab ───────────────────────────────────────────
+  activeTab: "convert",
+  duplicateTracks: [],
+  duplicateScanLoading: false,
+  dedupeOptions: {
+    fields: {
+      title: true,
+      artist: true,
+      album: false,
+      duration: false,
+      bpm: false,
+    },
+    durationToleranceSec: 2,
+    bpmTolerance: 1,
+  },
+  /** @type {{ groupId: number, trackIds: string[] }[]} */
+  duplicateGroups: [],
+  /** Set of track IDs marked for removal (checked). */
+  duplicateSelectedIds: new Set(),
+
+  // ── Update ───────────────────────────────────────────────────
   update: {
     status: "checking",
     latestVersion: null,
     url: RELEASES_URL,
     changelog: "",
   },
+
+  // ── Progress ─────────────────────────────────────────────────
   scanProgress: {
     active: false,
     phase: "idle",
@@ -59,6 +84,8 @@ export const state = {
     total: 0,
     message: "",
   },
+
+  // ── Player ───────────────────────────────────────────────────
   player: {
     track: null,
     currentTime: 0,
@@ -69,6 +96,7 @@ export const state = {
     seekValue: 0,
     requestSeq: 0,
   },
+
   settings: null,
   ui: {
     profileOpen: false,
@@ -77,11 +105,24 @@ export const state = {
 };
 
 export const els = {
+  // ── Scan panel (shared) ─────────────────────────────────────
   statusPill: $("status-pill"),
   statusMeta: $("status-meta"),
   scanProgress: $("scan-progress"),
   scanProgressBar: $("scan-progress-bar"),
   scanProgressText: $("scan-progress-text"),
+  dbPath: $("db-path"),
+  includeSampler: $("include-sampler"),
+  scan: $("scan"),
+  pickDb: $("pick-db"),
+
+  // ── Tab bar ─────────────────────────────────────────────────
+  tabConvertBtn: document.querySelector(".main-tab[data-tab='convert']"),
+  tabDuplicatesBtn: document.querySelector(".main-tab[data-tab='duplicates']"),
+  tabConvertContent: $("tab-convert"),
+  tabDuplicatesContent: $("tab-duplicates"),
+
+  // ── Convert tab ─────────────────────────────────────────────
   exportProgress: $("export-progress"),
   exportProgressBar: $("export-progress-bar"),
   exportProgressText: $("export-progress-text"),
@@ -90,14 +131,10 @@ export const els = {
   footerCopy: $("footer-copy"),
   footerNote: $("footer-note"),
   footerError: $("footer-error"),
-  dbPath: $("db-path"),
-  includeSampler: $("include-sampler"),
   preset: $("preset"),
   sourceHandling: $("source-handling"),
-  scan: $("scan"),
   convert: $("convert"),
   selectAll: $("select-all"),
-  pickDb: $("pick-db"),
   previewAudio: $("preview-audio"),
   playerPlay: $("player-play"),
   playerSeek: $("player-seek"),
@@ -119,4 +156,25 @@ export const els = {
   updateChangelog: $("update-changelog"),
   updateDownload: $("update-download"),
   updateSkip: $("update-skip"),
+
+  // ── Duplicates tab ───────────────────────────────────────────
+  scanDupes: $("scan-dupes"),
+  dupeFieldTitle: $("dupe-field-title"),
+  dupeFieldArtist: $("dupe-field-artist"),
+  dupeFieldAlbum: $("dupe-field-album"),
+  dupeFieldDuration: $("dupe-field-duration"),
+  dupeFieldBpm: $("dupe-field-bpm"),
+  dupeDurationTolerance: $("dupe-duration-tolerance"),
+  dupeBpmTolerance: $("dupe-bpm-tolerance"),
+  dupeSelectAll: $("dupe-select-all"),
+  dupeDeselectAll: $("dupe-deselect-all"),
+  dupeResultsMeta: $("dupe-results-meta"),
+  dupeBody: $("dupe-results-body"),
+  dupeRemoveSummary: $("dupe-remove-summary"),
+  removeDupes: $("remove-dupes"),
+  dupeConfirmRow: $("dupe-confirm-row"),
+  dupeConfirmMessage: $("dupe-confirm-message"),
+  dupeConfirmCancel: $("dupe-confirm-cancel"),
+  dupeConfirmProceed: $("dupe-confirm-proceed"),
+  dupeFooterError: $("dupe-footer-error"),
 };
