@@ -2,6 +2,7 @@ import { APP_VERSION, DEFAULT_MIN_BIT_DEPTH, PROFILE, appIcon, els, state } from
 import { saveSettings } from "./settings.js";
 import { humanBytesLike, escapeHtml, formatNumber, normalizeVersion, numberOrZero } from "./utils.js";
 import { previewButtonLabel, previewButtonState, previewTrack } from "./preview-player.js";
+import { selectedDupeCount, totalDuplicateCount } from "./dedupe-flow.js";
 
 export function setStatus(text, meta = "", kind = "ready") {
   els.statusPill.textContent = text;
@@ -165,6 +166,17 @@ export function setError(message) {
   els.footerError.textContent = message;
 }
 
+export function setDupeError(message) {
+  if (!els.dupeFooterError) return;
+  if (!message) {
+    els.dupeFooterError.hidden = true;
+    els.dupeFooterError.textContent = "";
+    return;
+  }
+  els.dupeFooterError.hidden = false;
+  els.dupeFooterError.textContent = message;
+}
+
 function dependencySourceSummary() {
   if (!state.preflight) return "";
   const sources = [
@@ -297,6 +309,187 @@ export function renderChips() {
   renderSummary();
 }
 
+// ── Duplicates tab rendering ─────────────────────────────────────────────────
+
+function formatDuration(durationMs) {
+  if (!durationMs) return "—";
+  const totalSec = Math.round(durationMs / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+function formatBpm(bpmRaw) {
+  if (!bpmRaw) return "—";
+  return (bpmRaw / 100).toFixed(2);
+}
+
+/**
+ * Renders the duplicate groups table in the Duplicates tab.
+ */
+export function renderDupeGroups() {
+  if (!els.dupeBody) return;
+
+  if (!state.duplicateGroups.length) {
+    const isEmpty = !state.duplicateTracks.length;
+    const msg = state.duplicateScanLoading
+      ? "Scanning library for duplicates…"
+      : isEmpty
+        ? "Choose matching criteria above and click \"Scan for Duplicates\"."
+        : "No duplicates found with the current criteria.";
+    els.dupeBody.innerHTML = `<tr class="empty-row"><td colspan="8">${escapeHtml(msg)}</td></tr>`;
+    renderDupeResultsMeta();
+    renderDupeRemoveSummary();
+    return;
+  }
+
+  const rows = [];
+
+  for (const group of state.duplicateGroups) {
+    const hue = (group.groupId * 47) % 360;
+
+    // Group header row
+    rows.push(`
+      <tr class="dupe-group-header" data-group-id="${group.groupId}">
+        <td colspan="8">
+          <span class="dupe-group-label">Group ${group.groupId + 1}</span>
+          <span class="dupe-group-count">${group.trackIds.length} tracks</span>
+          <span class="dupe-group-hint">Unchecked = keep · Checked = remove</span>
+        </td>
+      </tr>
+    `);
+
+    for (const trackId of group.trackIds) {
+      const track = state.duplicateTracks.find((t) => t.id === trackId);
+      if (!track) continue;
+
+      const isSelected = state.duplicateSelectedIds.has(trackId);
+
+      rows.push(`
+        <tr data-dupe-id="${escapeHtml(trackId)}" data-group-id="${group.groupId}"
+            class="dupe-track-row${isSelected ? " dupe-marked" : " dupe-keep"}"
+            style="--dupe-hue:${hue}">
+          <td class="check-cell">
+            <input class="dupe-row-select" type="checkbox"
+              data-dupe-id="${escapeHtml(trackId)}"
+              ${isSelected ? "checked" : ""} />
+          </td>
+          <td>${escapeHtml(track.title || "—")}</td>
+          <td>${escapeHtml(track.artist || "—")}</td>
+          <td>${escapeHtml(track.album || "—")}</td>
+          <td class="dupe-num-cell">${formatDuration(track.duration_ms)}</td>
+          <td class="dupe-num-cell">${formatBpm(track.bpm)}</td>
+          <td><span class="type-badge">${escapeHtml(track.file_type || "—")}</span></td>
+          <td class="path-cell">
+            <button class="path-link" type="button" data-path="${escapeHtml(track.full_path)}" title="Reveal in folder">
+              ${escapeHtml(track.full_path)}
+            </button>
+          </td>
+        </tr>
+      `);
+    }
+  }
+
+  els.dupeBody.innerHTML = rows.join("");
+  renderDupeResultsMeta();
+  renderDupeRemoveSummary();
+}
+
+export function renderDupeResultsMeta() {
+  if (!els.dupeResultsMeta) return;
+  if (!state.duplicateGroups.length) {
+    els.dupeResultsMeta.textContent = state.duplicateTracks.length
+      ? `${formatNumber(state.duplicateTracks.length)} tracks scanned · No duplicates`
+      : "";
+    return;
+  }
+  const totalTracks = totalDuplicateCount();
+  const groupCount = state.duplicateGroups.length;
+  const markedCount = selectedDupeCount();
+  els.dupeResultsMeta.textContent =
+    `${formatNumber(totalTracks)} tracks in ${formatNumber(groupCount)} group${groupCount !== 1 ? "s" : ""}` +
+    (markedCount > 0 ? ` · ${formatNumber(markedCount)} marked for removal` : "");
+}
+
+export function renderDupeRemoveSummary() {
+  if (!els.dupeRemoveSummary || !els.removeDupes) return;
+
+  const count = selectedDupeCount();
+  const totalInGroups = state.duplicateGroups.reduce((s, g) => s + g.trackIds.length, 0);
+  const hasGroups = totalInGroups > 0;
+  const isLoading = state.duplicateScanLoading;
+
+  const confirmOpen = els.dupeConfirmRow ? !els.dupeConfirmRow.hidden : false;
+  els.removeDupes.disabled = count === 0 || isLoading || confirmOpen;
+  els.removeDupes.textContent = count > 0
+    ? `Remove ${formatNumber(count)} Selected`
+    : "Remove Selected";
+
+  els.dupeRemoveSummary.textContent = count > 0
+    ? `${formatNumber(count)} track${count !== 1 ? "s" : ""} marked for removal`
+    : "";
+
+  if (els.dupeSelectAll) els.dupeSelectAll.disabled = !hasGroups || isLoading || confirmOpen;
+  if (els.dupeDeselectAll) els.dupeDeselectAll.disabled = !hasGroups || isLoading || confirmOpen;
+}
+
+/**
+ * Updates the enabled/disabled state of the Duplicates tab scan button,
+ * criteria inputs, and tolerance rows.
+ */
+export function renderDupeControls() {
+  if (!els.scanDupes) return;
+
+  const dbReady = Boolean(els.dbPath?.value?.trim());
+  const confirmOpen = els.dupeConfirmRow ? !els.dupeConfirmRow.hidden : false;
+  const busy = state.duplicateScanLoading || confirmOpen;
+
+  els.scanDupes.disabled = !dbReady || busy;
+  els.scanDupes.textContent = state.duplicateScanLoading
+    ? "Scanning…"
+    : "Scan for Duplicates";
+
+  // Lock all criteria inputs while a confirmation or scan is in progress
+  for (const el of [
+    els.dupeFieldTitle, els.dupeFieldArtist, els.dupeFieldAlbum,
+    els.dupeFieldDuration, els.dupeFieldBpm,
+    els.dupeDurationTolerance, els.dupeBpmTolerance,
+  ]) {
+    if (el) el.disabled = busy;
+  }
+
+  const durationRow = document.getElementById("dupe-duration-row");
+  const bpmRow = document.getElementById("dupe-bpm-row");
+  if (durationRow) durationRow.hidden = !state.dedupeOptions.fields.duration;
+  if (bpmRow) bpmRow.hidden = !state.dedupeOptions.fields.bpm;
+}
+
+/**
+ * Switches the visible tab in the UI and adjusts shared controls.
+ */
+export function renderActiveTab() {
+  const isConvert = state.activeTab === "convert";
+
+  if (els.tabConvertContent) els.tabConvertContent.hidden = !isConvert;
+  if (els.tabDuplicatesContent) els.tabDuplicatesContent.hidden = isConvert;
+
+  if (els.tabConvertBtn) {
+    els.tabConvertBtn.classList.toggle("active", isConvert);
+    els.tabConvertBtn.setAttribute("aria-selected", String(isConvert));
+  }
+  if (els.tabDuplicatesBtn) {
+    els.tabDuplicatesBtn.classList.toggle("active", !isConvert);
+    els.tabDuplicatesBtn.setAttribute("aria-selected", String(!isConvert));
+  }
+
+  // Scan Library button is only for the Convert workflow
+  if (els.scan) {
+    els.scan.hidden = !isConvert;
+  }
+}
+
+// ── Convert tab rendering ────────────────────────────────────────────────────
+
 export function renderResults() {
   const tracks = state.tracks;
   const previewDisabled = state.loadingTask === "convert";
@@ -304,7 +497,7 @@ export function renderResults() {
     ? state.scanProgress.message || "Scanning rekordbox library…"
     : state.scanSummary
       ? "No results to display."
-      : "Click “Scan Library” to begin.";
+      : "Click \u201cScan Library\u201d to begin.";
   if (!tracks.length) {
     els.body.innerHTML = `
       <tr class="empty-row">
@@ -324,7 +517,7 @@ export function renderResults() {
           ? (track.analysis_state === "none" && track.analysis_note ? track.analysis_note : "")
           : "";
         return `
-        <tr data-id="${escapeHtml(track.id)}" ${previewTrack()?.id === track.id ? 'data-previewing="true"' : ""}>
+        <tr data-id="${escapeHtml(track.id)}"${previewTrack()?.id === track.id ? ' data-previewing="true"' : ""}>
           <td class="check-cell">
             <input class="row-select" type="checkbox" data-id="${escapeHtml(track.id)}" ${track.status === "converted" ? "disabled" : ""} ${state.selectedIds.has(track.id) ? "checked" : ""} />
           </td>

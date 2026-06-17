@@ -1,0 +1,230 @@
+/* ── Main tab bar ────────────────────────────────────────────────────────── */
+
+.main-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.main-tab {
+  padding: 7px 18px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  position: relative;
+  top: 1px;
+}
+
+.main-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.main-tab.active {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+  font-weight: 600;
+  z-index: 1;
+}
+
+/* ── Danger button variant ───────────────────────────────────────────────── */
+
+button.danger {
+  background: rgba(255, 139, 148, 0.18);
+  border: 1px solid rgba(255, 139, 148, 0.32);
+  color: #ffd5d9;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+button.danger:hover:not(:disabled) {
+  background: rgba(255, 139, 148, 0.28);
+  border-color: rgba(255, 139, 148, 0.5);
+}
+
+/* ── Dedupe criteria row ─────────────────────────────────────────────────── */
+
+.dedupe-criteria-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dedupe-criteria-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dedupe-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dedupe-fields .toggle.compact-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+}
+
+/* ── Tolerance row (±N unit) ─────────────────────────────────────────────── */
+
+.dupe-tolerance-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dupe-tolerance-row[hidden] {
+  display: none;
+}
+
+.dupe-tolerance-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.dupe-tolerance-input {
+  width: 52px !important;
+  min-width: 0 !important;
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+/* ── Inline confirmation row ─────────────────────────────────────────────── */
+
+.dupe-confirm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 139, 148, 0.3);
+  background: rgba(255, 139, 148, 0.08);
+}
+
+.dupe-confirm-row[hidden] {
+  display: none;
+}
+
+.dupe-confirm-message {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #ffd5d9;
+  line-height: 1.45;
+}
+
+.dupe-confirm-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ── Duplicate results title bar ────────────────────────────────────────── */
+
+.dupe-results-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+
+.dupe-results-title h2 {
+  flex-shrink: 0;
+}
+
+.dupe-title-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button.mini {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  min-height: 28px;
+  border-radius: 8px;
+}
+
+.dupe-results-title .results-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: 0.78rem;
+}
+
+/* ── Duplicate group header rows ────────────────────────────────────────── */
+
+tbody tr.dupe-group-header {
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+tbody tr.dupe-group-header td {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+}
+
+.dupe-group-label {
+  font-weight: 600;
+  color: var(--text);
+  margin-right: 6px;
+}
+
+.dupe-group-count {
+  color: var(--muted);
+  margin-right: 10px;
+}
+
+.dupe-group-hint {
+  color: rgba(255, 255, 255, 0.25);
+  font-size: 0.7rem;
+}
+
+/* ── Duplicate track rows ────────────────────────────────────────────────── */
+
+tbody tr.dupe-track-row {
+  background: hsla(var(--dupe-hue, 0), 50%, 50%, 0.05);
+}
+
+/* "Keep" rows — subtle green tint on the left border */
+tbody tr.dupe-keep {
+  box-shadow: inset 3px 0 0 hsla(130, 60%, 60%, 0.5);
+}
+
+/* "Remove" rows — subtle red tint */
+tbody tr.dupe-marked {
+  background: hsla(var(--dupe-hue, 0), 50%, 50%, 0.04);
+  box-shadow: inset 3px 0 0 hsla(0, 70%, 65%, 0.5);
+}
+
+tbody tr.dupe-track-row:hover {
+  background: hsla(var(--dupe-hue, 0), 50%, 50%, 0.1);
+}
+
+/* Numeric cells in duplicate table */
+.dupe-num-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
