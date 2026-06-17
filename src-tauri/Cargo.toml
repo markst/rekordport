@@ -25,6 +25,7 @@ tempfile = "3"
 trash = "5"
 ureq = "2.12"
 uuid = { version = "1", features = ["v4"] }
+unicode-normalization = "0.1.25"
 
 [profile.dev]
 incremental = true

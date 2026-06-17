@@ -213,6 +213,75 @@ struct DuplicateScanResponse {
     total: usize,
 }
 
+#[derive(Debug, Deserialize)]
+struct ScanMissingRequest {
+    #[serde(rename = "dbPath")]
+    db_path: String,
+    #[serde(rename = "includeSampler", default)]
+    include_sampler: bool,
+}
+
+/// Lightweight request that takes an already-known list of missing file paths
+/// and searches a source folder for filename matches — no DB query required.
+#[derive(Debug, Deserialize)]
+struct FindMatchesRequest {
+    /// Full expected paths of the missing tracks.
+    #[serde(rename = "expectedPaths")]
+    expected_paths: Vec<String>,
+    /// Folder to search (e.g. ~/.Trash).
+    #[serde(rename = "sourceFolderPath")]
+    source_folder_path: String,
+}
+
+/// Maps each expected path to the candidate source paths found for it.
+#[derive(Debug, Serialize)]
+struct FindMatchesResponse {
+    /// `{ "/original/path/Track.mp3": ["/Trash/Track.mp3", ...], ... }`
+    matches: HashMap<String, Vec<String>>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+struct MissingTrack {
+    id: String,
+    title: String,
+    artist: String,
+    album: String,
+    file_type: String,
+    expected_path: String,
+    /// Candidate files found in the source folder matching the expected filename
+    candidates: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct ScanMissingResponse {
+    tracks: Vec<MissingTrack>,
+    total_scanned: usize,
+    missing_count: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct RestoreRelocation {
+    #[allow(dead_code)]
+    #[serde(rename = "trackId")]
+    track_id: String,
+    #[serde(rename = "sourcePath")]
+    source_path: String,
+    #[serde(rename = "expectedPath")]
+    expected_path: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct RestoreTracksRequest {
+    relocations: Vec<RestoreRelocation>,
+}
+
+#[derive(Debug, Serialize)]
+struct RestoreTracksResponse {
+    restored_count: usize,
+    failed_count: usize,
+    warnings: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 struct LatestReleaseResponse {
     tag_name: String,
