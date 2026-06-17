@@ -308,3 +308,41 @@ async fn remove_duplicate_tracks(
         .await
         .map_err(|e| e.to_string())?
 }
+
+#[tauri::command]
+fn home_dir() -> Option<String> {
+    std::env::var("HOME").ok()
+}
+
+#[tauri::command]
+fn pick_source_folder() -> Option<String> {
+    rfd::FileDialog::new()
+        .set_title("Choose source folder to search for missing files")
+        .pick_folder()
+        .map(|p| p.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+async fn scan_missing_tracks(req: ScanMissingRequest) -> Result<ScanMissingResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || scan_missing_tracks_impl(req))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn find_missing_matches(
+    req: FindMatchesRequest,
+) -> Result<FindMatchesResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || find_missing_matches_impl(req))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn restore_missing_tracks(
+    req: RestoreTracksRequest,
+) -> Result<RestoreTracksResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || restore_missing_tracks_impl(req))
+        .await
+        .map_err(|e| e.to_string())?
+}

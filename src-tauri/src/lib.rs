@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use unicode_normalization::UnicodeNormalization;
 use std::collections::{HashMap, HashSet};
 use std::env;
 #[cfg(target_os = "macos")]
@@ -39,6 +40,7 @@ include!("migration.rs");
 include!("locks.rs");
 include!("conversion.rs");
 include!("deduplication.rs");
+include!("relocation.rs");
 include!("commands.rs");
 
 pub fn run() {
@@ -63,7 +65,12 @@ pub fn run() {
             rekordbox_process_running,
             convert_tracks,
             scan_for_duplicates,
-            remove_duplicate_tracks
+            remove_duplicate_tracks,
+            home_dir,
+            pick_source_folder,
+            scan_missing_tracks,
+            find_missing_matches,
+            restore_missing_tracks
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
