@@ -44,101 +44,200 @@
         </div>
       </section>
 
-      <section class="panel results-panel">
-        <div class="panel-title results-title">
-          <div>
+      <nav class="main-tabs" role="tablist" aria-label="Mode">
+        <button class="main-tab active" role="tab" data-tab="convert" aria-selected="true">
+          Scan &amp; Convert
+        </button>
+        <button class="main-tab" role="tab" data-tab="duplicates" aria-selected="false">
+          Find Duplicates
+        </button>
+      </nav>
+
+      <!-- ── Convert tab ─────────────────────────────────── -->
+      <div class="tab-content" id="tab-convert">
+        <section class="panel results-panel">
+          <div class="panel-title results-title">
             <h2>Scan Results</h2>
-          </div>
-          <div class="results-meta" id="results-meta"></div>
-        </div>
-
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th class="check-col">
-                  <input id="select-all" type="checkbox" />
-                </th>
-                <th class="preview-col"></th>
-                <th>Title</th>
-                <th>Artist</th>
-                <th>Type</th>
-                <th>Status</th>
-                <th>Audio</th>
-                <th>Path</th>
-              </tr>
-            </thead>
-            <tbody id="results-body">
-              <tr class="empty-row">
-                <td colspan="8">Click “Scan Library” to begin.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <section class="player-panel">
-          <div class="player-meter">
-          <button class="primary player-play" id="player-play" disabled>Play</button>
-            <span id="player-current">0:00</span>
-            <input id="player-seek" type="range" min="0" max="0" value="0" step="0.1" disabled />
-            <span id="player-total">0:00</span>
+            <div class="results-meta" id="results-meta"></div>
           </div>
 
-          <audio id="preview-audio" preload="metadata"></audio>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="check-col">
+                    <input id="select-all" type="checkbox" />
+                  </th>
+                  <th class="preview-col"></th>
+                  <th>Title</th>
+                  <th>Artist</th>
+                  <th>Type</th>
+                  <th>Status</th>
+                  <th>Audio</th>
+                  <th>Path</th>
+                </tr>
+              </thead>
+              <tbody id="results-body">
+                <tr class="empty-row">
+                  <td colspan="8">Click "Scan Library" to begin.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="player-panel">
+            <div class="player-meter">
+            <button class="primary player-play" id="player-play" disabled>Play</button>
+              <span id="player-current">0:00</span>
+              <input id="player-seek" type="range" min="0" max="0" value="0" step="0.1" disabled />
+              <span id="player-total">0:00</span>
+            </div>
+
+            <audio id="preview-audio" preload="metadata"></audio>
+          </section>
         </section>
-      </section>
 
-      <section class="panel export-panel">
-        <div class="export-toolbar">
-          <div class="inline-field format-field">
-            <label for="preset">Output Format</label>
-            <select id="preset">
-              <option value="wav-auto">WAV</option>
-              <option value="aiff-auto">AIFF</option>
-              <option value="mp3-320">MP3 320kbps</option>
-              <option value="m4a-320">M4A 320kbps</option>
-            </select>
+        <section class="panel export-panel">
+          <div class="export-toolbar">
+            <div class="inline-field format-field">
+              <label for="preset">Output Format</label>
+              <select id="preset">
+                <option value="wav-auto">WAV</option>
+                <option value="aiff-auto">AIFF</option>
+                <option value="mp3-320">MP3 320kbps</option>
+                <option value="m4a-320">M4A 320kbps</option>
+              </select>
+            </div>
+
+            <div class="inline-field source-field">
+              <label for="source-handling">Source Handling</label>
+              <select id="source-handling">
+                <option value="rename">Keep renamed originals</option>
+                <option value="trash">Move to Trash</option>
+              </select>
+            </div>
+
+            <button id="convert" class="primary" disabled>Convert Selected</button>
+            <div class="footer-copy" id="footer-copy" hidden>
+              A backup is created before conversion, then rekordbox paths, playlist links, and analysis resources are updated.
+            </div>
           </div>
 
-          <div class="inline-field source-field">
-            <label for="source-handling">Source Handling</label>
-            <select id="source-handling">
-              <option value="rename">Keep renamed originals</option>
-              <option value="trash">Move to Trash</option>
-            </select>
+          <div class="export-progress" id="export-progress" hidden>
+            <progress id="export-progress-bar" max="100"></progress>
+            <div class="export-progress-text" id="export-progress-text">Preparing conversion…</div>
           </div>
 
-          <button id="convert" class="primary" disabled>Convert Selected</button>
-          <div class="footer-copy" id="footer-copy" hidden>
-            A backup is created before conversion, then rekordbox paths, playlist links, and analysis resources are updated.
+          <div class="footer-meta">
+            <div class="footer-note" id="footer-note">Checking local dependencies…</div>
+            <div class="profile-menu">
+              <button
+                class="ghost profile-trigger"
+                id="profile-trigger"
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="profile-card"
+                aria-label="Info"
+                title="Info"
+              >
+                i
+              </button>
+            </div>
           </div>
-        </div>
 
-        <div class="export-progress" id="export-progress" hidden>
-          <progress id="export-progress-bar" max="100"></progress>
-          <div class="export-progress-text" id="export-progress-text">Preparing conversion…</div>
-        </div>
+          <div class="footer-error" id="footer-error" hidden></div>
+        </section>
+      </div>
 
-        <div class="footer-meta">
-          <div class="footer-note" id="footer-note">Checking local dependencies…</div>
-          <div class="profile-menu">
-            <button
-              class="ghost profile-trigger"
-              id="profile-trigger"
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded="false"
-              aria-controls="profile-card"
-              aria-label="Info"
-              title="Info"
-            >
-              i
-            </button>
+      <!-- ── Find Duplicates tab ─────────────────────────── -->
+      <div class="tab-content" id="tab-duplicates" hidden>
+        <section class="panel dedupe-options-panel">
+          <div class="dedupe-criteria-row">
+            <span class="dedupe-criteria-label">Match on</span>
+            <div class="dedupe-fields">
+              <label class="toggle compact-toggle">
+                <input id="dupe-field-title" type="checkbox" checked />
+                <span>Title</span>
+              </label>
+              <label class="toggle compact-toggle">
+                <input id="dupe-field-artist" type="checkbox" checked />
+                <span>Artist</span>
+              </label>
+              <label class="toggle compact-toggle">
+                <input id="dupe-field-album" type="checkbox" />
+                <span>Album</span>
+              </label>
+              <label class="toggle compact-toggle">
+                <input id="dupe-field-duration" type="checkbox" />
+                <span>Duration</span>
+              </label>
+              <div class="dupe-tolerance-row" id="dupe-duration-row" hidden>
+                <span class="dupe-tolerance-label">±</span>
+                <input id="dupe-duration-tolerance" type="number" min="0" max="60" step="1" value="2" class="dupe-tolerance-input" />
+                <span class="dupe-tolerance-label">s</span>
+              </div>
+              <label class="toggle compact-toggle">
+                <input id="dupe-field-bpm" type="checkbox" />
+                <span>BPM</span>
+              </label>
+              <div class="dupe-tolerance-row" id="dupe-bpm-row" hidden>
+                <span class="dupe-tolerance-label">±</span>
+                <input id="dupe-bpm-tolerance" type="number" min="0" max="20" step="1" value="1" class="dupe-tolerance-input" />
+                <span class="dupe-tolerance-label">BPM</span>
+              </div>
+            </div>
+            <button id="scan-dupes" class="primary" disabled>Scan for Duplicates</button>
           </div>
-        </div>
+        </section>
 
-        <div class="footer-error" id="footer-error" hidden></div>
-      </section>
+        <section class="panel dedupe-results-panel">
+          <div class="panel-title dupe-results-title">
+            <h2>Duplicate Groups</h2>
+            <div class="dupe-title-actions">
+              <button class="ghost mini" id="dupe-select-all" type="button" disabled>Select All</button>
+              <button class="ghost mini" id="dupe-deselect-all" type="button" disabled>Deselect All</button>
+            </div>
+            <div class="results-meta" id="dupe-results-meta"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="check-col"></th>
+                  <th>Title</th>
+                  <th>Artist</th>
+                  <th>Album</th>
+                  <th>Duration</th>
+                  <th>BPM</th>
+                  <th>Type</th>
+                  <th>Path</th>
+                </tr>
+              </thead>
+              <tbody id="dupe-results-body">
+                <tr class="empty-row">
+                  <td colspan="8">Choose matching criteria above and click "Scan for Duplicates".</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel dedupe-footer-panel">
+          <div class="dedupe-footer-toolbar">
+            <div class="dedupe-remove-summary" id="dupe-remove-summary"></div>
+            <button id="remove-dupes" class="danger" type="button" disabled>Remove Selected</button>
+          </div>
+          <div class="dupe-confirm-row" id="dupe-confirm-row" hidden>
+            <p class="dupe-confirm-message" id="dupe-confirm-message"></p>
+            <div class="dupe-confirm-actions">
+              <button id="dupe-confirm-cancel" class="ghost" type="button">Cancel</button>
+              <button id="dupe-confirm-proceed" class="danger" type="button">Confirm &amp; Remove</button>
+            </div>
+          </div>
+          <div class="footer-error" id="dupe-footer-error" hidden></div>
+        </section>
+      </div>
     </main>
 
     <div class="profile-backdrop" id="profile-backdrop" hidden></div>

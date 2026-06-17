@@ -5,12 +5,32 @@
   height: calc(100vh - 24px);
   margin: 0 auto;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 12px;
 }
 
 html.platform-macos .shell {
   height: calc(100vh - 56px);
+}
+
+/* ── Tab content areas ────────────────────────────────────── */
+
+.tab-content {
+  min-height: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.tab-content[hidden] {
+  display: none;
+}
+
+#tab-convert {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+#tab-duplicates {
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .panel {
@@ -28,6 +48,7 @@ html.platform-macos .shell {
 
 .scan-panel,
 .results-panel,
+.dedupe-results-panel,
 .export-panel {
   padding: 16px 18px;
 }
@@ -101,7 +122,8 @@ html.platform-macos .shell {
   white-space: nowrap;
 }
 
-.results-panel {
+.results-panel,
+.dedupe-results-panel {
   min-height: 0;
   display: grid;
   grid-template-rows: auto minmax(220px, 1fr) auto;
@@ -119,9 +141,31 @@ html.platform-macos .shell {
 
 .results-title {
   position: relative;
-  display: block;
   min-height: 32px;
   padding-right: min(52%, 640px);
+}
+
+.dedupe-options-panel,
+.dedupe-footer-panel {
+  padding: 16px 18px;
+}
+
+.dedupe-footer-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.dedupe-footer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dedupe-remove-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
 }
 
 .export-panel {
