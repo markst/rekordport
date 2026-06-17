@@ -51,6 +51,9 @@
         <button class="main-tab" role="tab" data-tab="duplicates" aria-selected="false">
           Find Duplicates
         </button>
+        <button class="main-tab" role="tab" data-tab="relocate" aria-selected="false">
+          Relocate Missing
+        </button>
       </nav>
 
       <!-- ── Convert tab ─────────────────────────────────── -->
@@ -195,8 +198,8 @@
           <div class="panel-title dupe-results-title">
             <h2>Duplicate Groups</h2>
             <div class="dupe-title-actions">
-              <button class="ghost mini" id="dupe-select-all" type="button" disabled>Select All</button>
-              <button class="ghost mini" id="dupe-deselect-all" type="button" disabled>Deselect All</button>
+              <button class="ghost mini" id="dupe-select-all" type="button" disabled>Auto-select</button>
+              <button class="ghost mini" id="dupe-deselect-all" type="button" disabled>Clear All</button>
             </div>
             <div class="results-meta" id="dupe-results-meta"></div>
           </div>
@@ -236,6 +239,67 @@
             </div>
           </div>
           <div class="footer-error" id="dupe-footer-error" hidden></div>
+        </section>
+      </div>
+      <!-- ── Relocate Missing tab ───────────────────────────── -->
+      <div class="tab-content" id="tab-relocate" hidden>
+        <section class="panel relocate-options-panel">
+          <div class="relocate-source-row">
+            <span class="relocate-source-label">Search in</span>
+            <input
+              id="relocate-source-path"
+              type="text"
+              class="path-input"
+              placeholder="Select a source folder to find missing files…"
+              readonly
+            />
+            <button id="pick-relocate-source" class="ghost" type="button">Choose Folder</button>
+            <button id="pick-relocate-trash" class="ghost" type="button">Use Trash</button>
+            <button id="scan-missing" class="primary" type="button" disabled>Scan for Missing</button>
+          </div>
+        </section>
+
+        <section class="panel relocate-results-panel">
+          <div class="panel-title relocate-results-title">
+            <h2>Missing Tracks</h2>
+            <div class="results-meta" id="relocate-results-meta"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th class="check-col">
+                    <input id="relocate-select-all" type="checkbox" disabled />
+                  </th>
+                  <th>Title</th>
+                  <th>Artist</th>
+                  <th>Type</th>
+                  <th>Expected Path</th>
+                  <th>Match Found</th>
+                </tr>
+              </thead>
+              <tbody id="relocate-results-body">
+                <tr class="empty-row">
+                  <td colspan="6">Click "Scan for Missing" to check your library for missing files.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel relocate-footer-panel">
+          <div class="relocate-footer-toolbar">
+            <div class="relocate-restore-summary" id="relocate-restore-summary"></div>
+            <button id="restore-tracks" class="primary" type="button" disabled>Restore Selected</button>
+          </div>
+          <div class="relocate-confirm-row" id="relocate-confirm-row" hidden>
+            <p class="relocate-confirm-message" id="relocate-confirm-message"></p>
+            <div class="relocate-confirm-actions">
+              <button id="relocate-confirm-cancel" class="ghost" type="button">Cancel</button>
+              <button id="relocate-confirm-proceed" class="primary" type="button">Confirm &amp; Restore</button>
+            </div>
+          </div>
+          <div class="footer-error" id="relocate-footer-error" hidden></div>
         </section>
       </div>
     </main>
