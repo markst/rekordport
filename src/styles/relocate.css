@@ -1,0 +1,135 @@
+/* ── Relocate source row ────────────────────────────────────────────────── */
+
+.relocate-source-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.relocate-source-label {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.relocate-source-row .path-input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+/* ── Relocate results title bar ──────────────────────────────────────────── */
+
+.relocate-results-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+
+.relocate-results-title h2 {
+  flex-shrink: 0;
+}
+
+.relocate-results-title .results-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: 0.78rem;
+}
+
+/* ── Relocate track rows ─────────────────────────────────────────────────── */
+
+/* Rows where a file match was found but not yet selected */
+tbody tr.relocate-match {
+  opacity: 0.85;
+}
+
+/* Rows selected for restore — green left accent */
+tbody tr.relocate-selected {
+  box-shadow: inset 3px 0 0 hsla(130, 60%, 60%, 0.55);
+}
+
+tbody tr.relocate-selected:hover,
+tbody tr.relocate-match:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Rows with no match — dimmed, checkbox disabled */
+tbody tr.relocate-no-match-row {
+  opacity: 0.45;
+}
+
+.relocate-match-cell {
+  min-width: 0;
+  max-width: 300px;
+}
+
+.relocate-match-found {
+  color: hsl(130, 55%, 68%);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  max-width: 280px;
+}
+
+.relocate-no-match {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+/* ── Relocate footer ─────────────────────────────────────────────────────── */
+
+.relocate-footer-panel {
+  display: grid;
+  gap: 10px;
+}
+
+.relocate-footer-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.relocate-restore-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* ── Inline confirmation row ─────────────────────────────────────────────── */
+
+.relocate-confirm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(110, 195, 140, 0.3);
+  background: rgba(110, 195, 140, 0.07);
+}
+
+.relocate-confirm-row[hidden] {
+  display: none;
+}
+
+.relocate-confirm-message {
+  margin: 0;
+  font-size: 0.84rem;
+  color: hsl(130, 55%, 80%);
+  line-height: 1.45;
+}
+
+.relocate-confirm-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
