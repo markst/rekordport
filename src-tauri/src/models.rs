@@ -43,6 +43,8 @@ struct Track {
     analysis_note: Option<String>,
     title: String,
     artist: String,
+    #[serde(default)]
+    album: String,
     #[serde(rename = "file_type")]
     file_type: String,
     #[serde(default)]
@@ -50,6 +52,12 @@ struct Track {
     bit_depth: Option<u32>,
     sample_rate: Option<u32>,
     bitrate: Option<u32>,
+    /// Duration in milliseconds from rekordbox DB
+    #[serde(default)]
+    duration_ms: Option<u64>,
+    /// BPM stored as integer × 100 (e.g. 12800 = 128.00 BPM)
+    #[serde(default)]
+    bpm: Option<u32>,
     full_path: String,
 }
 
@@ -160,6 +168,51 @@ struct PreflightResponse {
     warnings: Vec<String>,
 }
 
+#[derive(Debug, Deserialize)]
+struct RemoveDuplicatesRequest {
+    #[serde(rename = "dbPath")]
+    db_path: String,
+    #[serde(rename = "trackIds")]
+    track_ids: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct RemoveDuplicatesResponse {
+    removed_count: usize,
+    trash_failures: usize,
+    backup_dir: String,
+    warnings: Vec<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct DuplicateScanRequest {
+    #[serde(rename = "dbPath")]
+    db_path: String,
+    #[serde(rename = "includeSampler", default)]
+    include_sampler: bool,
+}
+
+/// Lightweight track record returned by the duplicate scan (no audio probing).
+#[derive(Debug, Serialize, Clone)]
+struct DuplicateScanTrack {
+    id: String,
+    title: String,
+    artist: String,
+    album: String,
+    /// Duration in milliseconds from rekordbox DB
+    duration_ms: Option<u64>,
+    /// BPM stored as integer × 100 (e.g. 12800 = 128.00 BPM)
+    bpm: Option<u32>,
+    file_type: String,
+    full_path: String,
+}
+
+#[derive(Debug, Serialize)]
+struct DuplicateScanResponse {
+    tracks: Vec<DuplicateScanTrack>,
+    total: usize,
+}
+
 #[derive(Debug, Serialize)]
 struct LatestReleaseResponse {
     tag_name: String,
@@ -236,10 +289,15 @@ struct ScanRow {
     id: String,
     title: String,
     artist: String,
+    album: String,
     file_type: i32,
     bit_depth: Option<u32>,
     sample_rate: Option<u32>,
     bitrate: Option<u32>,
+    /// Duration in milliseconds from rekordbox DB
+    duration_ms: Option<u64>,
+    /// BPM stored as integer × 100 (e.g. 12800 = 128.00 BPM)
+    bpm: Option<u32>,
     full_path: String,
     file_name_l: String,
     file_name_s: String,

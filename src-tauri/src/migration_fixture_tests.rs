@@ -130,11 +130,14 @@ VALUES (
         analysis_note: None,
         title: "Fixture Track".to_string(),
         artist: "Fixture Artist".to_string(),
+        album: String::new(),
         file_type: "FLAC".to_string(),
         codec_name: None,
         bit_depth: Some(24),
         sample_rate: Some(48_000),
         bitrate: Some(1000),
+        duration_ms: None,
+        bpm: None,
         full_path: source_path.to_string_lossy().to_string(),
     };
     let mut output_track = track.clone();
@@ -414,11 +417,14 @@ VALUES
         analysis_note: None,
         title: "Fixture Track".to_string(),
         artist: "Fixture Artist".to_string(),
+        album: String::new(),
         file_type: "FLAC".to_string(),
         codec_name: None,
         bit_depth: Some(24),
         sample_rate: Some(48_000),
         bitrate: Some(1000),
+        duration_ms: None,
+        bpm: None,
         full_path: source_path.to_string_lossy().to_string(),
     };
     let mut output_track = track.clone();

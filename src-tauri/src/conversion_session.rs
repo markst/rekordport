@@ -604,11 +604,14 @@ mod tests {
             analysis_note: None,
             title: "Track".to_string(),
             artist: "Artist".to_string(),
+            album: String::new(),
             file_type: "FLAC".to_string(),
             codec_name: None,
             bit_depth: Some(24),
             sample_rate: Some(48_000),
             bitrate: Some(1000),
+            duration_ms: None,
+            bpm: None,
             full_path: source.to_string_lossy().to_string(),
         };
 
@@ -643,11 +646,14 @@ mod tests {
             analysis_note: None,
             title: "Track".to_string(),
             artist: "Artist".to_string(),
+            album: String::new(),
             file_type: "FLAC".to_string(),
             codec_name: None,
             bit_depth: Some(24),
             sample_rate: Some(48_000),
             bitrate: Some(1000),
+            duration_ms: None,
+            bpm: None,
             full_path: source.to_string_lossy().to_string(),
         };
 
@@ -686,11 +692,14 @@ mod tests {
             analysis_note: None,
             title: "Track".to_string(),
             artist: "Artist".to_string(),
+            album: String::new(),
             file_type: "FLAC".to_string(),
             codec_name: None,
             bit_depth: Some(24),
             sample_rate: Some(48_000),
             bitrate: Some(1000),
+            duration_ms: None,
+            bpm: None,
             full_path: source.to_string_lossy().to_string(),
         };
         let mut converted = track.clone();
@@ -731,11 +740,14 @@ mod tests {
             analysis_note: None,
             title: "Track".to_string(),
             artist: "Artist".to_string(),
+            album: String::new(),
             file_type: "FLAC".to_string(),
             codec_name: None,
             bit_depth: Some(24),
             sample_rate: Some(48_000),
             bitrate: Some(1000),
+            duration_ms: None,
+            bpm: None,
             full_path: source.to_string_lossy().to_string(),
         };
         let mut converted = track.clone();

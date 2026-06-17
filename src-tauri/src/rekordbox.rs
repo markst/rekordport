@@ -117,6 +117,13 @@ fn parse_optional_u32(value: Option<&str>) -> Option<u32> {
         .and_then(|value| value.parse::<u32>().ok())
 }
 
+fn parse_optional_u64(value: Option<&str>) -> Option<u64> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .and_then(|value| value.parse::<u64>().ok())
+}
+
 fn positive_u32(value: Option<u32>) -> Option<u32> {
     value.filter(|value| *value > 0)
 }
@@ -312,7 +319,7 @@ fn build_scan_query(min_bit_depth: u32, include_sampler: bool) -> String {
     };
 
     format!(
-        ".headers on\n.mode csv\nSELECT\n  COALESCE(c.ID, '') AS id,\n  COALESCE(c.Title, '') AS title,\n  COALESCE(a.Name, c.SrcArtistName, '') AS artist,\n  c.FileType AS file_type,\n  c.BitDepth AS bit_depth,\n  c.SampleRate AS sample_rate,\n  c.BitRate AS bitrate,\n  COALESCE(c.FolderPath, '') AS full_path,\n  COALESCE(c.FileNameL, '') AS file_name_l,\n  COALESCE(c.FileNameS, '') AS file_name_s\nFROM djmdContent c\nLEFT JOIN djmdArtist a ON a.ID = c.ArtistID\nWHERE\n  (\n    c.FileType = 5\n    OR c.FileType = 6\n    OR c.FileType = 4\n    OR c.FileType = 11\n    OR (\n      c.FileType = 12\n      AND (\n        COALESCE(c.BitDepth, 0) > {min_bit_depth}\n        OR COALESCE(c.SampleRate, 0) > {HI_RES_SAMPLE_RATE_THRESHOLD}\n      )\n    )\n  ){sampler_filter}\nORDER BY\n  artist COLLATE NOCASE,\n  title COLLATE NOCASE,\n  full_path COLLATE NOCASE;"
+        ".headers on\n.mode csv\nSELECT\n  COALESCE(c.ID, '') AS id,\n  COALESCE(c.Title, '') AS title,\n  COALESCE(a.Name, c.SrcArtistName, '') AS artist,\n  COALESCE(al.Name, '') AS album,\n  c.FileType AS file_type,\n  c.BitDepth AS bit_depth,\n  c.SampleRate AS sample_rate,\n  c.BitRate AS bitrate,\n  c.Length AS duration_ms,\n  c.BPM AS bpm,\n  COALESCE(c.FolderPath, '') AS full_path,\n  COALESCE(c.FileNameL, '') AS file_name_l,\n  COALESCE(c.FileNameS, '') AS file_name_s\nFROM djmdContent c\nLEFT JOIN djmdArtist a ON a.ID = c.ArtistID\nLEFT JOIN djmdAlbum al ON al.ID = c.AlbumID\nWHERE\n  (\n    c.FileType = 5\n    OR c.FileType = 6\n    OR c.FileType = 4\n    OR c.FileType = 11\n    OR (\n      c.FileType = 12\n      AND (\n        COALESCE(c.BitDepth, 0) > {min_bit_depth}\n        OR COALESCE(c.SampleRate, 0) > {HI_RES_SAMPLE_RATE_THRESHOLD}\n      )\n    )\n  ){sampler_filter}\nORDER BY\n  artist COLLATE NOCASE,\n  title COLLATE NOCASE,\n  full_path COLLATE NOCASE;"
     )
 }
 
@@ -347,7 +354,7 @@ fn scan_rows(
     for record in reader.records() {
         let record = record.map_err(|e| e.to_string())?;
         let file_type = record
-            .get(3)
+            .get(4)
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .ok_or_else(|| "missing file type in scan row".to_string())?
@@ -358,13 +365,16 @@ fn scan_rows(
             id: record.get(0).unwrap_or_default().to_string(),
             title: record.get(1).unwrap_or_default().to_string(),
             artist: record.get(2).unwrap_or_default().to_string(),
+            album: record.get(3).unwrap_or_default().to_string(),
             file_type,
-            bit_depth: parse_optional_u32(record.get(4)),
-            sample_rate: parse_optional_u32(record.get(5)),
-            bitrate: parse_optional_u32(record.get(6)),
-            full_path: record.get(7).unwrap_or_default().to_string(),
-            file_name_l: record.get(8).unwrap_or_default().to_string(),
-            file_name_s: record.get(9).unwrap_or_default().to_string(),
+            bit_depth: parse_optional_u32(record.get(5)),
+            sample_rate: parse_optional_u32(record.get(6)),
+            bitrate: parse_optional_u32(record.get(7)),
+            duration_ms: parse_optional_u64(record.get(8)),
+            bpm: parse_optional_u32(record.get(9)),
+            full_path: record.get(10).unwrap_or_default().to_string(),
+            file_name_l: record.get(11).unwrap_or_default().to_string(),
+            file_name_s: record.get(12).unwrap_or_default().to_string(),
         });
     }
 
@@ -485,11 +495,14 @@ where
             analysis_note: None,
             title: row.title,
             artist: row.artist,
+            album: row.album,
             file_type: file_type_name(row.file_type, codec_name.as_deref()),
             codec_name,
             bit_depth: row.bit_depth,
             sample_rate: row.sample_rate,
             bitrate,
+            duration_ms: row.duration_ms,
+            bpm: row.bpm,
             full_path: row.full_path,
         });
 
