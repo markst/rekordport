@@ -292,3 +292,19 @@ async fn preflight_check(req: PreflightRequest) -> Result<PreflightResponse, Str
 fn rekordbox_process_running() -> Result<bool, String> {
     process::rekordbox_process_running()
 }
+
+#[tauri::command]
+async fn scan_for_duplicates(req: DuplicateScanRequest) -> Result<DuplicateScanResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || scan_for_duplicates_impl(req))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn remove_duplicate_tracks(
+    req: RemoveDuplicatesRequest,
+) -> Result<RemoveDuplicatesResponse, String> {
+    tauri::async_runtime::spawn_blocking(move || remove_duplicate_tracks_impl(req))
+        .await
+        .map_err(|e| e.to_string())?
+}

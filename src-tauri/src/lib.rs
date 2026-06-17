@@ -38,6 +38,7 @@ include!("rekordbox.rs");
 include!("migration.rs");
 include!("locks.rs");
 include!("conversion.rs");
+include!("deduplication.rs");
 include!("commands.rs");
 
 pub fn run() {
@@ -60,7 +61,9 @@ pub fn run() {
             latest_release,
             scan_library,
             rekordbox_process_running,
-            convert_tracks
+            convert_tracks,
+            scan_for_duplicates,
+            remove_duplicate_tracks
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
