@@ -302,9 +302,22 @@ async fn scan_for_duplicates(req: DuplicateScanRequest) -> Result<DuplicateScanR
 
 #[tauri::command]
 async fn remove_duplicate_tracks(
+    app: tauri::AppHandle,
     req: RemoveDuplicatesRequest,
 ) -> Result<RemoveDuplicatesResponse, String> {
-    tauri::async_runtime::spawn_blocking(move || remove_duplicate_tracks_impl(req))
-        .await
-        .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        remove_duplicate_tracks_impl(req, |phase, current, total, message| {
+            let _ = app.emit(
+                "dedupe-progress",
+                ScanProgressPayload {
+                    phase: phase.to_string(),
+                    current,
+                    total,
+                    message: message.to_string(),
+                },
+            );
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }

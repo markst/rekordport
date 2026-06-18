@@ -87,7 +87,13 @@ fn scan_for_duplicates_impl(req: DuplicateScanRequest) -> Result<DuplicateScanRe
     Ok(DuplicateScanResponse { tracks, total })
 }
 
-fn remove_duplicate_tracks_impl(req: RemoveDuplicatesRequest) -> Result<RemoveDuplicatesResponse, String> {
+fn remove_duplicate_tracks_impl<F>(
+    req: RemoveDuplicatesRequest,
+    on_progress: F,
+) -> Result<RemoveDuplicatesResponse, String>
+where
+    F: Fn(&str, usize, usize, &str),
+{
     if req.track_ids.is_empty() {
         return Ok(RemoveDuplicatesResponse {
             removed_count: 0,
@@ -109,7 +115,10 @@ fn remove_duplicate_tracks_impl(req: RemoveDuplicatesRequest) -> Result<RemoveDu
         return Err(format!("database file not found: {}", db_path.display()));
     }
 
+    let total = req.track_ids.len();
+
     // Fetch the full_path for each track ID before we delete them from the DB.
+    on_progress("backup", 0, total, "Backing up database…");
     let paths_to_trash = fetch_track_paths(&db_path, DEFAULT_KEY, &req.track_ids)?;
 
     // Create a dated backup of master.db in the same parent directory.
@@ -125,6 +134,8 @@ fn remove_duplicate_tracks_impl(req: RemoveDuplicatesRequest) -> Result<RemoveDu
 
     let db_backup = backup_root.join("master.db");
     copy_path(&db_path, &db_backup)?;
+
+    on_progress("db", 0, total, "Removing from library…");
 
     // Build SQL to delete each track and all related records.
     let mut sql = String::from(".bail on\n");
@@ -156,9 +167,16 @@ fn remove_duplicate_tracks_impl(req: RemoveDuplicatesRequest) -> Result<RemoveDu
     let removed_count = req.track_ids.len();
 
     // Trash the audio files; collect failures as warnings rather than aborting.
+    let trash_total = paths_to_trash.len();
     let mut trash_failures = 0usize;
     let mut warnings = Vec::new();
-    for path_str in &paths_to_trash {
+    for (i, path_str) in paths_to_trash.iter().enumerate() {
+        on_progress(
+            "trash",
+            i,
+            trash_total,
+            &format!("Moving to Trash {} / {}…", i + 1, trash_total),
+        );
         let path = Path::new(path_str);
         if !path.exists() {
             continue;
