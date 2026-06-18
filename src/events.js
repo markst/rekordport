@@ -6,7 +6,7 @@ import { numberOrZero } from "./utils.js";
 import { convertSelected } from "./convert-flow.js";
 import { invalidateScanState, pickDatabase, refreshPreflight, scan } from "./scan-flow.js";
 import { attemptPreviewPlayback, loadPreviewTrack, previewErrorMessage, previewTrack, renderPlayer, togglePreviewPlay } from "./preview-player.js";
-import { applyPreflightState, closeProfileCard, renderActiveTab, renderChips, renderDupeControls, renderDupeGroups, renderDupeRemoveSummary, renderDupeResultsMeta, renderProfileCard, renderResults, renderScanProgress, renderSummary, selectableTracks, setConvertProgress, setDupeError, setError, setScanProgress, setStatus, toggleProfileCard } from "./render-results.js";
+import { applyPreflightState, clearDupeRemoveProgress, closeProfileCard, renderActiveTab, renderChips, renderDupeControls, renderDupeGroups, renderDupeRemoveSummary, renderDupeResultsMeta, renderProfileCard, renderResults, renderScanProgress, renderSummary, selectableTracks, setConvertProgress, setDupeError, setDupeRemoveProgress, setError, setScanProgress, setStatus, toggleProfileCard } from "./render-results.js";
 import { findDuplicates, removeDuplicates, scanForDuplicates } from "./dedupe-flow.js";
 
 async function wireEvents() {
@@ -42,6 +42,17 @@ async function wireEvents() {
     if (payload.phase === "preparing" || payload.phase === "processing" || payload.phase === "migrating") {
       setStatus("Converting", "", "busy");
     }
+  });
+
+  await listenEvent("dedupe-progress", (event) => {
+    const payload = event.payload || {};
+    setDupeRemoveProgress({
+      active: payload.phase !== "done" && payload.phase !== "error",
+      phase: payload.phase || "processing",
+      current: numberOrZero(payload.current),
+      total: numberOrZero(payload.total),
+      message: payload.message || "Removing…",
+    });
   });
 
   // ── Shared scan-panel controls ──────────────────────────────────────────────
@@ -323,6 +334,7 @@ async function wireEvents() {
       setDupeError(`Failed to remove duplicates: ${String(error)}`);
     } finally {
       state.duplicateScanLoading = false;
+      clearDupeRemoveProgress();
       renderDupeControls();
     }
   }

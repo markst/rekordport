@@ -49,6 +49,46 @@ export function clearConvertProgress() {
   renderConvertProgress();
 }
 
+export function setDupeRemoveProgress(progress = {}) {
+  state.dupeRemoveProgress = {
+    ...state.dupeRemoveProgress,
+    ...progress,
+  };
+  renderDupeRemoveProgress();
+}
+
+export function clearDupeRemoveProgress() {
+  state.dupeRemoveProgress = {
+    active: false,
+    phase: "idle",
+    current: 0,
+    total: 0,
+    message: "",
+  };
+  renderDupeRemoveProgress();
+}
+
+export function renderDupeRemoveProgress() {
+  if (!els.dupeRemoveProgress || !els.dupeRemoveProgressBar || !els.dupeRemoveProgressText) return;
+
+  const progress = state.dupeRemoveProgress;
+  els.dupeRemoveProgress.hidden = !progress.active;
+
+  if (!progress.active) {
+    els.dupeRemoveProgressText.textContent = "";
+    els.dupeRemoveProgressBar.removeAttribute("value");
+    return;
+  }
+
+  els.dupeRemoveProgressText.textContent = progress.message || "Removing…";
+  if (Number.isFinite(progress.total) && progress.total > 0 && progress.phase === "trash") {
+    els.dupeRemoveProgressBar.max = String(progress.total);
+    els.dupeRemoveProgressBar.value = String(Math.min(progress.current || 0, progress.total));
+  } else {
+    els.dupeRemoveProgressBar.removeAttribute("value");
+  }
+}
+
 export function clearConversionMessage() {
   els.footerCopy.hidden = true;
   els.footerCopy.textContent = "";

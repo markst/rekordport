@@ -84,6 +84,13 @@ export const state = {
     total: 0,
     message: "",
   },
+  dupeRemoveProgress: {
+    active: false,
+    phase: "idle",
+    current: 0,
+    total: 0,
+    message: "",
+  },
 
   // ── Player ───────────────────────────────────────────────────
   player: {
@@ -177,4 +184,7 @@ export const els = {
   dupeConfirmCancel: $("dupe-confirm-cancel"),
   dupeConfirmProceed: $("dupe-confirm-proceed"),
   dupeFooterError: $("dupe-footer-error"),
+  dupeRemoveProgress: $("dupe-remove-progress"),
+  dupeRemoveProgressBar: $("dupe-remove-progress-bar"),
+  dupeRemoveProgressText: $("dupe-remove-progress-text"),
 };
